@@ -66,6 +66,28 @@ describe("findExecutable", () => {
     mkdirSync(join(dir, "tool"));
     expect(findExecutable("tool", "linux", { PATH: dir })).toBeNull();
   });
+
+  it.skipIf(process.platform !== "win32")("accepts an explicit Windows backslash path when targeting any platform on a Windows host", () => {
+    const onPath = tempDir();
+    stub(onPath, "ffmpeg");
+    const dir = tempDir();
+    const explicit = stub(dir, "ffmpeg");
+    const missing = join(dir, "missing");
+    for (const target of ["linux", "darwin", "win32"] as const) {
+      expect(findExecutable(explicit, target, { PATH: "" })).toBe(explicit);
+      expect(findExecutable(missing, target, { PATH: onPath })).toBeNull();
+      expect(ffmpegPath(target, { PATH: onPath, CLIPY_FFMPEG: explicit })).toBe(explicit);
+    }
+  });
+
+  it.skipIf(process.platform === "win32")("treats a backslash in a name as a filename character on a POSIX host targeting POSIX", () => {
+    const dir = tempDir();
+    const tool = stub(dir, "my\\tool");
+    for (const target of ["linux", "darwin"] as const) {
+      expect(findExecutable("my\\tool", target, { PATH: dir })).toBe(tool);
+    }
+    expect(findExecutable("C:\\definitely\\not\\here\\ffmpeg", "win32", { PATH: dir })).toBeNull();
+  });
 });
 
 describe("findExecutable on Windows", () => {

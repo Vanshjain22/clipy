@@ -64,7 +64,7 @@ export function findExecutable(
 ): string | null {
   const exts = platform === "win32" ? windowsPathext(env) : [""];
   const lower = name.toLowerCase();
-  if (name.includes("/") || (platform === "win32" && name.includes("\\"))) {
+  if (name.includes("/") || ((platform === "win32" || process.platform === "win32") && name.includes("\\"))) {
     if (isExecutable(name, platform)) return name;
     if (platform === "win32") {
       for (const ext of exts) {
@@ -94,7 +94,7 @@ export function findExecutable(
 function isExecutable(path: string, platform: Platform): boolean {
   try {
     if (!statSync(path).isFile()) return false;
-    if (platform !== "win32") accessSync(path, constants.X_OK);
+    if (process.platform !== "win32" && platform !== "win32") accessSync(path, constants.X_OK);
     return true;
   } catch {
     return false;
