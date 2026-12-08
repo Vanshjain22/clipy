@@ -231,6 +231,18 @@ describe("ffprobePath", () => {
     expect(ffprobePath("linux", { PATH: [lone, elsewhere].join(delimiter) })).toBe(onPath);
   });
 
+  it("finds ffprobe next to a renamed ffmpeg before falling back to PATH", () => {
+    const customDir = tempDir();
+    const custom = stub(customDir, "clipy-encoder.exe");
+    const elsewhere = tempDir();
+    const ffprobe = stub(elsewhere, "ffprobe.EXE");
+
+    expect(ffprobePath("win32", { PATH: elsewhere, CLIPY_FFMPEG: custom })).toBe(ffprobe);
+    expect(ffprobePath("win32", { PATH: "", CLIPY_FFMPEG: custom })).toBeNull();
+    const sibling = stub(customDir, "ffprobe.EXE");
+    expect(ffprobePath("win32", { PATH: elsewhere, CLIPY_FFMPEG: custom })).toBe(sibling);
+  });
+
   it("falls back to ffprobe on PATH when there is no ffmpeg at all", () => {
     const dir = tempDir();
     const ffprobe = stub(dir, "ffprobe");
